@@ -8,6 +8,7 @@
   python main.py transcribe FILE   transcribe an audio file (tests the voice setup)
 """
 import argparse
+import errno
 import logging
 import shutil
 import sys
@@ -115,7 +116,14 @@ def main() -> int:
         if missing:
             print(f"Missing settings: {', '.join(missing)}. See README.md.", file=sys.stderr)
             return 1
-        server = channel.make_server()
+        try:
+            server = channel.make_server()
+        except OSError as e:
+            if e.errno not in (errno.EADDRINUSE, 10048):  # 10048: WSAEADDRINUSE on Windows
+                raise
+            print(f"Port {config.port} is already in use by another program. Set PORT in .env to a free one "
+                  f"(for example {config.port + 10}) and point the tunnel at it.", file=sys.stderr)
+            return 1
         logging.info("WhatsApp webhook listening on http://127.0.0.1:%s/webhook", config.port)
         try:
             server.serve_forever()
