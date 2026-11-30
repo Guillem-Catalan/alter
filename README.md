@@ -86,21 +86,32 @@ answers with it while your plan is at its limit. Without one, Alter replies with
 
 ### WhatsApp
 
-1. Create an app at [developers.facebook.com](https://developers.facebook.com) and add the **WhatsApp** product.
-   Meta gives you a test number. In *API Setup*, add your own phone as a recipient.
-2. Copy into `.env`: the access token (`WHATSAPP_TOKEN`; use a permanent System User token for daily use),
-   the *Phone number ID* (`WHATSAPP_PHONE_NUMBER_ID`) and the *App secret* from *App settings > Basic*
+1. Create an app at [developers.facebook.com](https://developers.facebook.com) with the use case *Connect with
+   customers through WhatsApp*. It asks for a business portfolio: create one (any name with your own name works
+   better than a short generic word). In *Step 1. Test*, Meta gives you a test number; add your own phone as a
+   recipient. Save the test number as a contact; if your phone offers to send an SMS invite, it is not on
+   WhatsApp yet: open `https://wa.me/<test-number>` instead.
+2. Copy into `.env`: the access token (`WHATSAPP_TOKEN`; it lasts 24 h, use a permanent System User token for daily
+   use), the *Phone number ID* (`WHATSAPP_PHONE_NUMBER_ID`) and the *App secret* from *App settings > Basic*
    (`WHATSAPP_APP_SECRET`). Invent a `WHATSAPP_VERIFY_TOKEN`. Put your number in `WHATSAPP_ALLOWED_NUMBERS`:
    anyone else is ignored.
-3. Expose port 8080 with a fixed public URL. With [ngrok](https://ngrok.com) (free static domain):
-   `brew install ngrok/ngrok/ngrok`, `ngrok config add-authtoken <token>`, and set `NGROK_DOMAIN`.
-4. Run it: `.venv/bin/python main.py whatsapp` and, in another terminal, `ngrok http --url=$NGROK_DOMAIN 8080`.
-5. In Meta, *WhatsApp > Configuration > Webhook*: callback URL `https://<your-domain>/webhook`, the same verify
-   token, and subscribe to the **messages** field.
-6. Message your bot from WhatsApp. The first message starts a short setup.
+3. Expose the port (`PORT`, default 8080; pick another if something already uses it) with a fixed public URL.
+   With [ngrok](https://ngrok.com) (free static domain): `brew install ngrok/ngrok/ngrok`,
+   `ngrok config add-authtoken <token>`, and set `NGROK_DOMAIN`. Never paste the authtoken anywhere else.
+4. Run it: `.venv/bin/python main.py whatsapp` and, in another terminal, `ngrok http --url=$NGROK_DOMAIN $PORT`.
+5. In Meta, *Webhooks*, product *Whatsapp Business Account*: callback URL `https://<your-domain>/webhook`, the
+   same verify token, then subscribe to the **messages** field.
+6. Subscribe your app to your WhatsApp Business Account (the panel does not always do it; the account ID is on
+   the *Step 1* page):
+   `curl -X POST -H "Authorization: Bearer $WHATSAPP_TOKEN" https://graph.facebook.com/v25.0/<account-id>/subscribed_apps`
+7. Meta blocks sending (error 131031, *Business account locked*) until the business portfolio has a legal name,
+   country and website (*Business settings > Business info*) and the WhatsApp account has a payment method
+   (*Billing and payments > Messaging accounts*). It can take a while to unlock after that.
+8. Message your bot from WhatsApp. The first message starts a short conversation to get to know you.
 
-You always write first, so replies stay inside WhatsApp's 24-hour customer service window and need no paid
-templates. Meta's pricing for replies can change: check
+**Cost.** Your messages to the bot are free. Its replies are *service* messages: each business number gets 1,000
+free per month and Meta charges per delivered message after that, at a rate that depends on the country. Every
+message counts, so a reply split into three short messages counts three times. Prices change: check
 [Meta's pricing page](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing).
 
 ### Keep it running (macOS)
